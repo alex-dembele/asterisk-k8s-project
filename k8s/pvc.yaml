@@ -1,0 +1,16 @@
+# Fichier: k8s/pvc.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: asterisk-recordings-pvc
+  labels:
+    app: asterisk
+spec:
+  # 'ReadWriteOnce' signifie que le volume ne peut être monté 
+  # que par un seul noeud à la fois. Parfait pour notre pod unique.
+  accessModes:
+    - ReadWriteOnce
+  # Nous demandons 1 Gibioctet de stockage.
+  resources:
+    requests:
+      storage: 1Gi
