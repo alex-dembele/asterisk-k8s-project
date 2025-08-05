@@ -1,0 +1,49 @@
+# Fichier: k8s/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: asterisk-deployment
+  labels:
+    app: asterisk
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: asterisk
+  template:
+    metadata:
+      labels:
+        app: asterisk
+    spec:
+      # --- Stratégie Réseau ---
+      # hostNetwork: true est la solution la plus simple pour exposer
+      # la plage de ports RTP (10000-20000) sans LoadBalancer complexe.
+      # Le pod partagera l'adresse IP du noeud hôte.
+      # ATTENTION: Pour la production, ceci peut poser des problèmes de sécurité
+      # et de conflits de ports si d'autres services tournent sur le noeud.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet # Requis avec hostNetwork
+      containers:
+        - name: asterisk
+          image: andrius/asterisk:18 # Image Docker publique et stable
+          ports:
+            # Ces déclarations sont informatives car hostNetwork expose tous les ports
+            - name: sip-udp
+              containerPort: 5060
+              protocol: UDP
+          volumeMounts:
+            # 1. Monte notre ConfigMap dans /etc/asterisk
+            - name: config-volume
+              mountPath: /etc/asterisk
+            # 2. Monte notre volume persistant pour les enregistrements
+            - name: recordings-volume
+              mountPath: /var/spool/asterisk/recording
+      volumes:
+        # 1. Définit le volume basé sur notre ConfigMap
+        - name: config-volume
+          configMap:
+            name: asterisk-config
+        # 2. Définit le volume basé sur notre PVC
+        - name: recordings-volume
+          persistentVolumeClaim:
+            claimName: asterisk-recordings-pvc
