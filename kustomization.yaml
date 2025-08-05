@@ -1,0 +1,15 @@
+# Fichier: kustomization.yaml
+# Ce fichier indique à Kustomize (et à kubectl) quels manifestes déployer.
+
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Labels communs à appliquer à toutes les ressources
+commonLabels:
+  project: asterisk
+
+# Liste de tous nos fichiers de manifeste
+resources:
+  - k8s/configmap.yaml
+  - k8s/pvc.yaml
+  - k8s/deployment.yaml
