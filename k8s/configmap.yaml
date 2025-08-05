@@ -1,0 +1,64 @@
+# Fichier: k8s/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: asterisk-config
+  labels:
+    app: asterisk
+data:
+  # Configuration de la plage de ports RTP
+  rtp.conf: |
+    [general]
+    rtpstart=10000
+    rtpend=20000
+
+  # Configuration des comptes SIP (chan_sip)
+  sip.conf: |
+    [general]
+    context=unauthenticated
+    udpbindaddr=0.0.0.0:5060
+    
+    # --- ATTENTION ---
+    # Remplacez <IP_PUBLIQUE_DU_NOEUD_K8S> par l'IP de votre noeud.
+    # Cette étape sera cruciale avant le déploiement final.
+    externip= <IP_PUBLIQUE_DU_NOEUD_K8S> 
+    localnet=10.244.0.0/16 # Adaptez au CIDR de vos pods K8s si besoin
+    
+    disallow=all
+    allow=ulaw,alaw
+
+    # Compte SIP pour le premier utilisateur
+    [6001]
+    type=friend
+    username=6001
+    secret=pass123
+    host=dynamic
+    context=from-internal
+
+    # Compte SIP pour le second utilisateur
+    [6002]
+    type=friend
+    username=6002
+    secret=pass123
+    host=dynamic
+    context=from-internal
+
+  # Configuration du plan de numérotation (dialplan)
+  extensions.conf: |
+    [general]
+    static=yes
+    writeprotect=no
+
+    [from-internal]
+    # Permet aux utilisateurs (extensions _6XXX) de s'appeler
+    exten => _6XXX,1,NoOp(Appel de ${CALLERID(num)} vers ${EXTEN})
+      same => n,Dial(SIP/${EXTEN},30)
+      same => n,Hangup()
+
+    # Extension de test pour l'écho
+    exten => 100,1,Answer()
+      same => n,Echo()
+      same => n,Hangup()
+
+  # Fichier pjsip.conf vide pour éviter les erreurs au démarrage si le module est chargé
+  pjsip.conf: ""
